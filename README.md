@@ -17,7 +17,7 @@ A full-screen sketch and room-building app for interior ideas, for phone and PC.
 - Walls with thickness and height in cm, doors, windows, curtains, basic shapes and furniture blocks (sofa, bed, tables, chairs, wardrobe, drawer unit, TV unit, kitchen counter, bookshelf, rug, plant, lamp).
 - Move with the X/Y/Z arrows or the centre dot. Size labels show on the selected object; tap one to type cm. Touch and hold an object to edit length, width, height, rotation, and wardrobe doors and drawers.
 - 20 named colours and 13 named materials (woods, fabrics, tiles, marble, terrazzo, paints, concrete). Materials are drawn in code, so the app needs no image downloads.
-- On a computer: click to select, drag a selected object to move it, double-click to edit sizes, drag empty space to turn, right-drag or Shift-drag to move the view, wheel to zoom. Walls can be drawn by clicking the start and each corner; right-click or Esc stops.
+- On a computer: left click selects, drag a selected object to move it, double-click to edit sizes. Right-drag turns the view with any tool active, wheel-click drag (or Shift-drag) moves it, wheel zooms. Walls can be drawn by clicking the start and each corner. Esc ends any tool and goes back to Select; a + cursor shows while a tool is on.
 - Saved camera views with lens choice and eye level. Export adds a colour key so an image AI prompt can name each colour.
 
 Both modes save on the device as you work and share a PNG.

@@ -1,4 +1,4 @@
-const CACHE = 'sketch-canvas-v4';
+const CACHE = 'sketch-canvas-v5';
 const FILES = ['./', './index.html', './manifest.json', './build.js', './three.module.min.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
