@@ -113,7 +113,7 @@ function texCanvas(M){
 
 /* ---------- styles for Build mode UI ---------- */
 const CSS=`#b3 canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#b3 canvas.gl{touch-action:none}#b3 canvas.o3{pointer-events:none}
+#b3 canvas.gl{touch-action:none;pointer-events:auto}#b3 canvas.o3{pointer-events:none}
 .bdims{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .bdim{position:absolute;left:0;top:0;pointer-events:auto;min-width:0;height:28px;padding:0 9px;border-radius:14px;background:#1f1d1ae8;color:#fff;font-size:12.5px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0003;display:inline-flex}
 .bdim i{font-style:normal;opacity:.7;margin-right:4px}
