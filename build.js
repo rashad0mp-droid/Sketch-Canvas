@@ -422,8 +422,8 @@ export function create(host){
   const h2=el('div','mh2','Materials');const g2=el('div','sws2');for(const m of MATS){const b=el('button','sw2 m');swatchBg(b,{m:m[0]});b.title=m[1];b.setAttribute('aria-label',m[1]);b.setAttribute('aria-pressed',cur.m===m[0]);b.onclick=()=>onPick({m:m[0],c:cur.c});g2.append(b)}
   const nm=el('div','swn','Now: '+paintName(cur));cont.append(h1,g1,h2,g2,nm)}
  function openPaint(){closePops();const it=sel?byId(sel):null;popPaint.textContent='';const hd=el('h3');hd.append(el('span','',it?'Paint the '+NAME(it.t).toLowerCase():'Pick a colour or material'));const x=el('button','','×');x.setAttribute('aria-label','Close');x.onclick=()=>{popPaint.hidden=true};hd.append(x);popPaint.append(hd);
-  const body=el('div');popPaint.append(body);const tip=el('div','mtip',it?'It changes at once. Every colour and material keeps its name, so you can say "change the Oak wood to walnut veneer" in a prompt.':'Then tap objects to paint them.');
-  const draw=()=>paintGrid(body,it?{c:it.c,m:it.m}:M.paint,v=>{M.paint={c:v.c||M.paint.c,m:v.m};if(!v.m)delete M.paint.m;if(it){applyPaint(it)}else setTool('paint');updFoot();save();draw()});draw();popPaint.append(tip);popPaint.hidden=false}
+  const body=el('div');popPaint.append(body);const tip=el('div','mtip',it?'It changes at once. Every colour and material keeps its name, so you can say "change the Oak wood to walnut veneer" in a prompt.':'Pick one, then tap objects in the room to paint them. Esc goes back to Select.');
+  const draw=()=>paintGrid(body,it?{c:it.c,m:it.m}:M.paint,v=>{M.paint={c:v.c||M.paint.c,m:v.m};if(!v.m)delete M.paint.m;if(it){applyPaint(it)}else if(M.tool!=='paint')setTool('paint',true);updFoot();save();draw()});draw();popPaint.append(tip);popPaint.hidden=false}
 
  /* ---------- catalogue ---------- */
  function openCat(){closePops();popCat.textContent='';const hd=el('h3');hd.append(el('span','','Add to the room'));const x=el('button','','×');x.setAttribute('aria-label','Close');x.onclick=()=>{popCat.hidden=true};hd.append(x);popCat.append(hd);
@@ -478,7 +478,7 @@ export function create(host){
  let curB=null;
  function renderFoot(){const f=host.foot;f.textContent='';const tl=el('div','tl');for(const [id,l,k] of TOOLS){const b=el('button','tb',ic(k)+'<small>'+l+'</small>');b.dataset.t=id;b.setAttribute('aria-label',l);b.onclick=()=>setTool(id);tl.append(b)}
   const ad=el('button','tb keep',ic('add',2.2)+'<small>Add</small>');ad.setAttribute('aria-label','Add furniture and shapes');ad.onclick=()=>{if(!popCat.hidden){popCat.hidden=true;return}openCat()};tl.append(ad);
-  const pt=el('button','tb',ic('paint')+'<small>Paint</small>');pt.dataset.t='paint';pt.setAttribute('aria-label','Paint tool');pt.onclick=()=>setTool('paint');tl.append(pt);f.append(tl);
+  const pt=el('button','tb keep',ic('paint')+'<small>Paint</small>');pt.dataset.t='paint';pt.setAttribute('aria-label','Paint tool');pt.onclick=()=>{if(M.tool==='paint'&&!popPaint.hidden){popPaint.hidden=true;return}setTool('paint',true);openPaint()};tl.append(pt);f.append(tl);
   curB=el('button','tb stl keep','<span class="cur"></span><small>Colour</small>');curB.setAttribute('aria-label','Colours and materials');curB.onclick=()=>{if(!popPaint.hidden){popPaint.hidden=true;return}openPaint()};f.append(curB);updFoot()}
  function updFoot(){for(const b of host.foot.querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t===M.tool);if(curB)swatchBg(curB.querySelector('.cur'),M.paint)}
  function renderMenu(){const m=host.menu;m.textContent='';const mi=(t,f)=>{const b=el('button','mi',t);b.onclick=()=>{host.closeMain();f()};m.append(b)};
