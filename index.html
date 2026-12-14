@@ -616,7 +616,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  claude.use('assets').then(a=>{assets=a}).catch(()=>{});
  claude.use('room').then(async r=>{room=r;if(!r)return;try{canSend=await r.canSendToClaudeSession()}catch(_){canSend='off'}}).catch(()=>{});
 }
-if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:'){const sw=navigator.serviceWorker;let hadCtl=!!sw.controller,reloading=false;sw.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}if(reloading)return;reloading=true;try{save(true);if(B&&B.save)B.save(true)}catch(e){}location.reload()});sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>{reg.update().catch(()=>{})};chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});addEventListener('focus',chk);setInterval(chk,30*60*1000)}).catch(()=>{})}
 
 ui();
 if(savedApp==='build')setApp('build');
