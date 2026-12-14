@@ -183,7 +183,8 @@ undo:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
 redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
 snap:'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
 more:'M5 12h.01M12 12h.01M19 12h.01',
-share:'M12 15V4M8 8l4-4 4 4M5 12v7h14v-7'
+share:'M12 15V4M8 8l4-4 4 4M5 12v7h14v-7',
+fill:'M4.6 11.4L11 5l7.5 7.5-6.4 6.4a2 2 0 0 1-2.8 0l-4.7-4.7a2 2 0 0 1 0-2.8zM4 12.5h14M20 15.5c.9 1.4 1.5 2.4 1.5 3.2a1.5 1.5 0 0 1-3 0c0-.8.6-1.8 1.5-3.2zM9 3l2 2'
 };
 const svg=(k,w)=>`<svg viewBox="0 0 24 24"${w?` style="stroke-width:${w}"`:''}><path d="${I[k]}"/></svg>`;
 
@@ -192,22 +193,22 @@ const C30=Math.cos(Math.PI/6),S30=.5,T30=S30/C30;
 const AX=[{n:'X',d:[C30,S30],col:'#d6332e'},{n:'Y',d:[-C30,S30],col:'#2e9b4f'},{n:'Z',d:[0,-1],col:'#2f6fdb'}];
 const COLORS=[['#1f1d1a','Ink'],['#5f5a54','Graphite'],['#a39d94','Warm grey'],['#ffffff','White'],['#5b3a29','Walnut'],['#8b5a2b','Teak'],['#c49a6c','Oak'],['#e6d3b3','Sand'],['#c0603a','Terracotta'],['#d9a441','Ochre'],['#8a9a78','Sage'],['#4f6b3a','Leaf'],['#2f6f73','Teal'],['#23395b','Navy'],['#d6332e','Red'],['#2f6fdb','Blue']];
 // [id, short label, full name, key, sheets]
-const TOOLS=[['pen','Pen','Pen','p','23'],['pencil','Pencil','Pencil','n','23'],['marker','Marker','Marker','m','23'],['brush','Wash','Colour wash','c','23'],
+const TOOLS=[['pen','Pen','Pen','p','23'],['pencil','Pencil','Pencil','n','23'],['marker','Marker','Marker','m','23'],['brush','Wash','Colour wash','c','23'],['fill','Fill','Paint bucket fill','k','23'],
 ['line','Line','Line','l','23'],['arrow','Arrow','Arrow','a','23'],['box','Box','Box','b','3'],['rect','Rect','Rectangle','r','2'],['ell','Circle','Circle','o','2'],
 ['wall','Wall','Wall','w','2'],['door','Door','Door','d','2'],['win','Window','Window','i','2'],['dim','Measure','Dimension','u','23'],['text','Text','Text','t','23'],['hand','Move','Move the sheet','h','23']];
-const HINTS={pen:'Hold still at the end of a stroke to straighten it',line:'Drag to draw a line',wall:'Drag to draw a wall, it snaps to corners',door:'Drag across the opening from the hinge side',win:'Drag along a wall to place a window',dim:'Drag to measure. Tap a number to edit it',text:'Tap to add text, tap text to edit it',box:'Tap where the front corner of the box goes',hand:'Drag to move the sheet'};
+const HINTS={fill:'Tap inside a closed shape or room to fill it with the colour',pen:'Hold still at the end of a stroke to straighten it',line:'Drag to draw a line',wall:'Drag to draw a wall, it snaps to corners',door:'Drag across the opening from the hinge side',win:'Drag along a wall to place a window',dim:'Drag to measure. Tap a number to edit it',text:'Tap to add text, tap text to edit it',box:'Tap where the front corner of the box goes',hand:'Drag to move the sheet'};
 const SIZES={pen:3,pencil:2,marker:16,brush:34,eraser:26,line:2,arrow:2,rect:2,ell:2,dim:1.5,text:16,door:1.5,win:1.5,box:2,wall:2,hand:2};
 const SNAPT={line:1,arrow:1,rect:1,ell:1,wall:1,door:1,win:1,dim:1};
 const LBL={end:'Endpoint',mid:'Midpoint',int:'Intersection',cen:'Centre',near:'On line'};
 
-const S={app:'sketch',mode:'2',tool:'pen',color:'#1f1d1a',sizes:{...SIZES},op:1,grid:'0.5m',showGrid:true,snap:true,fill:false,th:23,er:'rub',finger:false,eg:true,ek:true};
+const S={app:'sketch',mode:'2',tool:'pen',color:'#1f1d1a',sizes:{...SIZES},op:1,grid:'0.5m',showGrid:true,snap:true,fill:false,th:23,er:'rub',finger:false,eg:true,ek:true,fa:1};
 const blank=()=>({items:[],view:null,hist:[],fut:[]});
 const sheets={'2':blank(),'3':blank()};
 const KEY='sketch-canvas-v1';
 let savedApp='sketch';
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){if(d.S)for(const k in S)if(k in d.S)S[k]=k==='sizes'?{...SIZES,...d.S.sizes}:d.S[k];for(const k of ['2','3'])if(d.sh&&d.sh[k]){sheets[k].items=Array.isArray(d.sh[k].items)?d.sh[k].items:[];sheets[k].view=d.sh[k].view||null}}}catch(e){}
 if(S.er!=='rub'&&S.er!=='box')S.er='rub';
-if(S.tool==='eraser'&&!S.eraser){}
+if(S.fa!==1&&S.fa!==.4)S.fa=1;
 savedApp=S.app;S.app='sketch';
 let saveT=0;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,sh:{'2':{items:sheets['2'].items,view:sheets['2'].view},'3':{items:sheets['3'].items,view:sheets['3'].view}}}))}catch(e){}};if(now)f();else saveT=setTimeout(f,500)}
@@ -283,6 +284,7 @@ function label(ctx,txt,x,y,ang,fs,col){ctx.save();ctx.translate(x,y);if(ang>Math
 function rItem(ctx,it){ctx.save();ctx.globalAlpha=it.o==null?1:it.o;ctx.strokeStyle=ctx.fillStyle=it.c||'#1f1d1a';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=it.w||1;
  switch(it.t){
  case 'f':rFree(ctx,it);break;
+ case 'fill':ctx.globalCompositeOperation='destination-over';ctx.beginPath();for(const L of it.L){ctx.moveTo(L[0],L[1]);for(let i=2;i<L.length;i+=2)ctx.lineTo(L[i],L[i+1]);ctx.closePath()}ctx.fill('evenodd');break;
  case 'line':seg(ctx,it.a,it.b);if(it.arrow){const d=sub(it.b,it.a),l=len(d)||1,u=[d[0]/l,d[1]/l],h=Math.max(it.w*4,it.k||0);ctx.beginPath();ctx.moveTo(it.b[0]-u[0]*h-u[1]*h*.55,it.b[1]-u[1]*h+u[0]*h*.55);ctx.lineTo(it.b[0],it.b[1]);ctx.lineTo(it.b[0]-u[0]*h+u[1]*h*.55,it.b[1]-u[1]*h-u[0]*h*.55);ctx.stroke()}break;
  case 'rect':{const x=Math.min(it.a[0],it.b[0]),y=Math.min(it.a[1],it.b[1]),w=Math.abs(it.b[0]-it.a[0]),h=Math.abs(it.b[1]-it.a[1]);if(it.fill){ctx.globalAlpha*=.3;ctx.fillRect(x,y,w,h);ctx.globalAlpha/=.3}ctx.lineJoin='miter';ctx.strokeRect(x,y,w,h);break}
  case 'ell':{const cx=(it.a[0]+it.b[0])/2,cy=(it.a[1]+it.b[1])/2,rx=Math.abs(it.b[0]-it.a[0])/2,ry=Math.abs(it.b[1]-it.a[1])/2;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);if(it.fill){ctx.globalAlpha*=.3;ctx.fill();ctx.globalAlpha/=.3}ctx.stroke();break}
@@ -358,6 +360,7 @@ function redo(){const s=sh();if(!s.fut.length)return;s.hist.push(s.items);s.item
 
 /* ---------- hit testing ---------- */
 function hitItem(it,w,r){const pad=r+(it.w||0)/2;switch(it.t){
+ case 'fill':return inFill(it,w);
  case 'f':{const p=it.p,n=p.length/3;if(it.tool==='eraser')return false;if(n===1)return dist(w,[p[0],p[1]])<pad;for(let i=0;i<n-1;i++)if(segD(w,[p[i*3],p[i*3+1]],[p[i*3+3],p[i*3+4]])<pad)return true;return false}
  case 'line':case 'dim':return segD(w,it.a,it.b)<pad||(it.t==='dim'&&dist(w,[(it.a[0]+it.b[0])/2,(it.a[1]+it.b[1])/2])<it.fs*1.5);
  case 'wall':case 'door':case 'win':return segD(w,it.a,it.b)<r+it.th/2;
@@ -373,13 +376,49 @@ function polys(it){// world-space polylines for box selection
  case 'ell':return[ellPts(it,24)];
  case 'text':{const b=textBox(it);return[[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]],[b[0],b[1]]]]}
  case 'box':return boxEdges(it).map(([a,b])=>[a,b]);
+ case 'fill':return it.L.map(L=>{const P=[];for(let i=0;i<L.length;i+=2)P.push([L[i],L[i+1]]);P.push(P[0]);return P});
  default:if(it.a&&it.b){if(it.th){const d=sub(it.b,it.a),l=len(d)||1,n=[-d[1]/l*it.th/2,d[0]/l*it.th/2];return[[[it.a[0]+n[0],it.a[1]+n[1]],[it.b[0]+n[0],it.b[1]+n[1]],[it.b[0]-n[0],it.b[1]-n[1]],[it.a[0]-n[0],it.a[1]-n[1]],[it.a[0]+n[0],it.a[1]+n[1]]]]}return[[it.a,it.b]]}}return[]}
 function segHitsRect(a,b,r){let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];const P=[-dx,dx,-dy,dy],Q=[a[0]-r[0],r[2]-a[0],a[1]-r[1],r[3]-a[1]];for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false}else{const t=Q[i]/P[i];if(P[i]<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}}return true}
 function boxPick(a){const r=[Math.min(a.p0[0],a.cur[0]),Math.min(a.p0[1],a.cur[1]),Math.max(a.p0[0],a.cur[0]),Math.max(a.p0[1],a.cur[1])];const win=a.cur[0]>=a.p0[0];const inR=q=>q[0]>=r[0]&&q[0]<=r[2]&&q[1]>=r[1]&&q[1]<=r[3];const hit=[],cand=[];
  sh().items.forEach((it,i)=>{const pl=polys(it).map(L=>L.map(w2s));if(!pl.length)return;let ok;if(win||it.tool==='eraser')ok=pl.every(L=>L.every(inR));else ok=pl.some(L=>L.some(inR)||L.some((q,j)=>j>0&&segHitsRect(L[j-1],q,r)));if(ok){hit.push(i);if(it.tool!=='eraser')cand.push(...pl)}});return{hit,cand}}
 function bounds(items){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const add=(x,y,r)=>{x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};
- for(const it of items){const r=(it.th||it.w||1)/2+1;if(it.t==='f'){if(it.tool==='eraser')continue;for(let i=0;i<it.p.length;i+=3)add(it.p[i],it.p[i+1],r)}else if(it.t==='text'){const b=textBox(it);add(b[0],b[1],2);add(b[2],b[3],2)}else if(it.t==='box'){for(const [a,b] of boxEdges(it)){add(a[0],a[1],r);add(b[0],b[1],r)}add(...boxPts(it).v(1,1,0),it.fs*3);add(...boxPts(it).v(0,1,0),it.fs*3)}else if(it.a&&it.b){add(it.a[0],it.a[1],r);add(it.b[0],it.b[1],r);if(it.t==='door'){const l=dist(it.a,it.b);add(it.a[0],it.a[1],l)}if(it.t==='dim'){add(it.a[0],it.a[1],it.fs*2);add(it.b[0],it.b[1],it.fs*2)}}}
+ for(const it of items){const r=(it.th||it.w||1)/2+1;if(it.t==='fill'){add(it.bb[0],it.bb[1],0);add(it.bb[2],it.bb[3],0)}else if(it.t==='f'){if(it.tool==='eraser')continue;for(let i=0;i<it.p.length;i+=3)add(it.p[i],it.p[i+1],r)}else if(it.t==='text'){const b=textBox(it);add(b[0],b[1],2);add(b[2],b[3],2)}else if(it.t==='box'){for(const [a,b] of boxEdges(it)){add(a[0],a[1],r);add(b[0],b[1],r)}add(...boxPts(it).v(1,1,0),it.fs*3);add(...boxPts(it).v(0,1,0),it.fs*3)}else if(it.a&&it.b){add(it.a[0],it.a[1],r);add(it.b[0],it.b[1],r);if(it.t==='door'){const l=dist(it.a,it.b);add(it.a[0],it.a[1],l)}if(it.t==='dim'){add(it.a[0],it.a[1],it.fs*2);add(it.b[0],it.b[1],it.fs*2)}}}
  return x1<x0?null:[x0,y0,x1,y1]}
+
+/* ---------- paint bucket ---------- */
+function bucketMask(items,b,k,pad,cw,ch){// rasterise every non-fill item, return a barrier mask
+ const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.setTransform(k,0,0,k,pad-b[0]*k,pad-b[1]*k);
+ for(const it of items){if(it.t==='fill'||it.t==='text')continue;let q=it;if(it.t==='dim')q={...it,auto:false,label:''};if(it.t==='f'&&it.tool!=='eraser')q={...it,w:Math.max(it.w,2.6/k)};else if(it.w&&it.t!=='f')q={...q,w:Math.max(it.w,1.6/k)};rItem(x,q)}
+ const d=x.getImageData(0,0,cw,ch).data,n=cw*ch,m=new Uint8Array(n);for(let i=0;i<n;i++)if(d[i*4+3]>=90)m[i]=1;
+ const g=m.slice();for(let y=0;y<ch;y++)for(let i=y*cw,e=i+cw;i<e;i++)if(m[i]){if(i%cw)g[i-1]=1;if((i+1)%cw)g[i+1]=1;if(y)g[i-cw]=1;if(y<ch-1)g[i+cw]=1}return g}
+function flood(bar,cw,ch,sx,sy){const n=cw*ch,f=new Uint8Array(n),st=[sx,sy];f[sy*cw+sx]=1;let open=false,cnt=0;
+ while(st.length){const y=st.pop(),x0=st.pop();let l=x0,r=x0;const row=y*cw;while(l>0&&!bar[row+l-1]&&!f[row+l-1])l--;while(r<cw-1&&!bar[row+r+1]&&!f[row+r+1])r++;
+  for(let x=l;x<=r;x++)f[row+x]=1;cnt+=r-l+1;if(l===0||r===cw-1||y===0||y===ch-1)open=true;
+  for(const ny of[y-1,y+1]){if(ny<0||ny>=ch)continue;const nr=ny*cw;let inRun=false;for(let x=l;x<=r;x++){const ok=!bar[nr+x]&&!f[nr+x];if(ok&&!inRun){f[nr+x]=1;st.push(x,ny);inRun=true}else if(!ok)inRun=false}}
+  if(open)break}
+ return{f,open,cnt}}
+function grow(f,cw,ch,r){// square dilation so the fill tucks under the outline
+ let a=f;for(let s=0;s<r;s++){const g=a.slice();for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x;if(!a[i])continue;if(x>0)g[i-1]=1;if(x<cw-1)g[i+1]=1;if(y>0)g[i-cw]=1;if(y<ch-1)g[i+cw]=1}a=g}return a}
+function traceLoops(f,cw,ch){const W1=cw+1,out=new Map();const add=(a,b)=>{const l=out.get(a);if(l)l.push(b);else out.set(a,[b])};
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){if(!f[y*cw+x])continue;const tl=y*W1+x,tr=tl+1,bl=tl+W1,br=bl+1;
+  if(y===0||!f[(y-1)*cw+x])add(tl,tr);if(x===cw-1||!f[y*cw+x+1])add(tr,br);if(y===ch-1||!f[(y+1)*cw+x])add(br,bl);if(x===0||!f[y*cw+x-1])add(bl,tl)}
+ const loops=[];for(const [s0] of out){let l=out.get(s0);while(l&&l.length){const L=[];let v=s0;do{const nx=out.get(v);const nv=nx.pop();L.push(v);v=nv}while(v!==s0&&out.get(v)&&out.get(v).length);loops.push(L.map(v=>[v%W1,Math.floor(v/W1)]));l=out.get(s0)}}
+ return loops}
+function rdp(P,eps){if(P.length<3)return P;const a=P[0],b=P[P.length-1];let bi=0,bd=0;for(let i=1;i<P.length-1;i++){const d=segD(P[i],a,b);if(d>bd){bd=d;bi=i}}if(bd<=eps)return[a,b];const l=rdp(P.slice(0,bi+1),eps),r=rdp(P.slice(bi),eps);return l.slice(0,-1).concat(r)}
+function simplifyLoop(L,eps){if(L.length<4)return L;let fi=0,fd=0;for(let i=1;i<L.length;i++){const d=dist(L[0],L[i]);if(d>fd){fd=d;fi=i}}const A=rdp(L.slice(0,fi+1),eps),B=rdp(L.slice(fi).concat([L[0]]),eps);return A.slice(0,-1).concat(B.slice(0,-1))}
+const loopArea=L=>{let s=0;for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+function inFill(it,w){if(w[0]<it.bb[0]||w[0]>it.bb[2]||w[1]<it.bb[1]||w[1]>it.bb[3])return false;let c=false;for(const L of it.L){const n=L.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=L[i*2],yi=L[i*2+1],xj=L[j*2],yj=L[j*2+1];if((yi>w[1])!==(yj>w[1])&&w[0]<(xj-xi)*(w[1]-yi)/(yj-yi)+xi)c=!c}}return c}
+function fillAt(w){const s=sh(),b0=bounds(s.items.filter(it=>it.t!=='fill'));const nope=()=>hint('That area is open, so the colour would spill. Close the outline and tap inside it.');
+ if(!b0){hint('Draw a closed shape first, then tap inside it');return}if(w[0]<b0[0]||w[0]>b0[2]||w[1]<b0[1]||w[1]>b0[3]){nope();return}
+ const bw=b0[2]-b0[0],bh=b0[3]-b0[1],k=Math.min(V().s*1.5,1800/Math.max(bw,bh,1)),pad=4,cw=Math.ceil(bw*k)+pad*2,ch=Math.ceil(bh*k)+pad*2;
+ const bar=bucketMask(s.items,b0,k,pad,cw,ch);const sx=Math.floor((w[0]-b0[0])*k+pad),sy=Math.floor((w[1]-b0[1])*k+pad);
+ if(sx<0||sy<0||sx>=cw||sy>=ch){nope();return}if(bar[sy*cw+sx]){hint('Tap inside the shape, a little away from its lines');return}
+ const r=flood(bar,cw,ch,sx,sy);if(r.open){nope();return}
+ const f=grow(r.f,cw,ch,2),ox=pad-b0[0]*k,oy=pad-b0[1]*k;const L=[];let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+ for(const lp of traceLoops(f,cw,ch)){if(Math.abs(loopArea(lp))<12)continue;const sp=simplifyLoop(lp,.75);if(sp.length<3)continue;const flat=[];for(const q of sp){const X=Math.round((q[0]-ox)/k*100)/100,Y=Math.round((q[1]-oy)/k*100)/100;flat.push(X,Y);x0=Math.min(x0,X);y0=Math.min(y0,Y);x1=Math.max(x1,X);y1=Math.max(y1,Y)}L.push(flat)}
+ if(!L.length)return;const it={t:'fill',c:S.color,o:Math.round(S.op*S.fa*100)/100,L,bb:[x0,y0,x1,y1]};const tol=3/k;
+ const keep=s.items.filter(o=>!(o.t==='fill'&&inFill(o,w)&&o.bb.every((v,i)=>Math.abs(v-it.bb[i])<tol)));
+ commit([...keep,it]);if(keep.length<s.items.length)hint('Colour changed')}
 
 /* ---------- pointer input ---------- */
 const ptrs=new Map();let act=null,gest=null,pan=null,penSeen=false,spaceDown=false,waitAllUp=false,hov=null,hovSn=null;
@@ -426,7 +465,7 @@ function startTool(e,p){const tool=curTool(e),v=V(),w=toW(p),c=S.color,sz=S.size
   act={id:e.pointerId,kind:'rub',cur:p,last:p,pt:pt0,it:{t:'f',tool:'eraser',sq:1,c:'#000',w:S.sizes.eraser/v.s,o:1,p:[w[0],w[1],.5]}};req();return}
  if(['pen','pencil','marker','brush'].includes(tool)){
   act={id:e.pointerId,kind:'free',last:p,fp:p,pt:pt0,t:e.timeStamp,pr:.6,it:{t:'f',tool,c,w:sz/v.s,o:S.op,p:[w[0],w[1],pt0==='pen'?(e.pressure||.5):.6]}};armHold();req();return}
- if(tool==='text'||tool==='box'){act={id:e.pointerId,kind:'tap',tool,p,w};return}
+ if(tool==='text'||tool==='box'||tool==='fill'){act={id:e.pointerId,kind:'tap',tool,p,w};return}
  const st=snapStart(w),a=st.p;const base={c,o:S.op,w:sz/v.s,a,b:a};let it;
  if(tool==='line'||tool==='arrow')it={...base,t:'line',arrow:tool==='arrow',k:10/v.s};
  else if(tool==='rect'||tool==='ell')it={...base,t:tool,fill:S.fill};
@@ -453,9 +492,9 @@ function onWall(it){// snap a door or window onto the nearest parallel wall line
 function endTool(e){const a=act;act=null;clearTimeout(a.hold);const s=sh();
  if(a.kind==='free'){const it=a.it;const p=it.p;for(let i=0;i<p.length;i++)p[i]=Math.round(p[i]*100)/100;if(a.sn&&a.sn.k)flash={s:w2s(a.sn.p),k:a.sn.k,t0:performance.now()};commit([...s.items,it]);return}
  if(a.kind==='rub'){const p=a.it.p;for(let i=0;i<p.length;i++)p[i]=Math.round(p[i]*100)/100;if(!s.items.length){req();return}commit([...s.items,a.it]);return}
- if(a.kind==='bsel'){const moved=dist(a.p0,a.cur)>6;if(!moved){const w=toW(a.p0),r=12/V().s;for(let i=s.items.length-1;i>=0;i--){const it=s.items[i];if(it.tool==='eraser')continue;if(hitItem(it,w,r)){const n=s.items.slice();n.splice(i,1);commit(n);return}}req();return}
+ if(a.kind==='bsel'){const moved=dist(a.p0,a.cur)>6;if(!moved){const w=toW(a.p0),r=12/V().s;for(const pass of[0,1])for(let i=s.items.length-1;i>=0;i--){const it=s.items[i];if(it.tool==='eraser'||(it.t==='fill')!==!!pass)continue;if(hitItem(it,w,r)){const n=s.items.slice();n.splice(i,1);commit(n);return}}req();return}
   const r=boxPick(a);if(!r.hit.length){req();return}const set=new Set(r.hit);commit(s.items.filter((_,i)=>!set.has(i)));hint(r.hit.length===1?'Erased 1 item':'Erased '+r.hit.length+' items');return}
- if(a.kind==='tap'){if(a.tool==='text')textAt(a.w);else boxAt(a.w);return}
+ if(a.kind==='tap'){if(a.tool==='text')textAt(a.w);else if(a.tool==='fill')fillAt(a.w);else boxAt(a.w);return}
  if(a.kind==='tapdim'){editDim(a.idx);return}
  if(a.kind==='shape'){const it=a.it;if(dist(it.a,it.b)*V().s<4){req();return}if(it.t==='rect'||it.t==='ell'){if(Math.abs(it.a[0]-it.b[0])*V().s<3||Math.abs(it.a[1]-it.b[1])*V().s<3){req();return}}if(a.sn&&a.sn.k)flash={s:w2s(a.sn.p),k:a.sn.k,t0:performance.now()};commit([...s.items,it]);return}}
 
@@ -495,10 +534,11 @@ function ui(){
  $('#cdot').style.background=S.color;const sz=Math.max(4,Math.min(20,(S.sizes[S.tool]||2)*.6+3));const sd=$('#sdot');sd.style.width=sd.style.height=sz+'px';sd.style.background=S.color==='#ffffff'?'#1f1d1a':'#fff';
  const sw=$('#swatches');if(!sw.childElementCount){for(const [c,n] of COLORS){const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',n);b.dataset.c=c;b.onclick=()=>{S.color=c;if(S.tool==='eraser')S.tool='pen';ui();save()};sw.append(b)}const cb=document.createElement('span');cb.className='sw custom';cb.title='Custom colour';const ci=document.createElement('input');ci.type='color';ci.id='cpick';ci.setAttribute('aria-label','Custom colour');ci.oninput=()=>{S.color=ci.value;ui();save()};cb.append(ci);sw.append(cb)}
  for(const b of sw.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===S.color);
- $('#size').value=S.sizes[S.tool]||2;$('#sizev').textContent=(S.sizes[S.tool]||2)+' px';$('#op').value=Math.round(S.op*100);$('#opv').textContent=Math.round(S.op*100)+'%';
+ $('#szrow').hidden=S.tool==='fill';$('#size').value=S.sizes[S.tool]||2;$('#sizev').textContent=(S.sizes[S.tool]||2)+' px';$('#op').value=Math.round(S.op*100);$('#opv').textContent=Math.round(S.op*100)+'%';
  const o=$('#opts');o.textContent='';const seg=(opts,cur,fn)=>{const g=document.createElement('div');g.className='seg';for(const [v,l] of opts){const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{fn(v);ui();save()};g.append(b)}o.append(g)};
  if(S.tool==='rect'||S.tool==='ell')seg([[false,'Outline'],[true,'Filled']],S.fill,v=>S.fill=v);
  if(S.tool==='wall'||S.tool==='door'||S.tool==='win')seg([[10,'10 cm'],[15,'15 cm'],[23,'23 cm']],S.th,v=>S.th=v);
+ if(S.tool==='fill')seg([[1,'Solid'],[.4,'Light']],S.fa,v=>S.fa=v);
  if(S.tool==='eraser'){seg([['rub','Rub out'],['box','Box select']],S.er,v=>{S.er=v;setTool('eraser')});seg([[12,'S'],[26,'M'],[48,'L']],S.sizes.eraser,v=>S.sizes.eraser=v)}
  const ss=$('#shsel');ss.textContent='';for(const [k,l] of [['2','Plan grid'],['3','Iso grid']]){const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',S.mode===k);b.onclick=()=>{setSheet(k)};ss.append(b)}
  const gs=$('#gsel');gs.textContent='';for(const k in GRIDS){const b=document.createElement('button');b.textContent=GRIDS[k].lab;b.setAttribute('aria-pressed',S.grid===k);b.onclick=()=>{S.grid=k;anc=null;ui();renderCache();frame();save()};gs.append(b)}

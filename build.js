@@ -304,8 +304,8 @@ export function create(host){
   if(M.view==='plan'){o.save();o.font='600 11.5px system-ui,sans-serif';o.textAlign='center';o.textBaseline='middle';for(const w of M.items){if(w.t!=='wall')continue;const L=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]);if(L<20)continue;const p=proj(T3((w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2,w.h));if(!p)continue;const t=fmt(L);o.lineWidth=3.5;o.strokeStyle='#fff';o.strokeText(t,p[0],p[1]-14);o.fillStyle='#45433f';o.fillText(t,p[0],p[1]-14)}o.restore()}
   const g=gizmo();
   if(g&&!(A&&A.kind==='orbit')){for(const a of g.ax)arrow(o,g.o,a.end,a.col,(A&&A.axis===a.n)?4.5:3);if(g.ends)for(const p of g.ends)if(p)dot(o,p,9,'#fff','#e0701a');dot(o,g.o,11,(A&&A.kind==='free')?'#e0701a':'#1f1d1a')}
-  if(A&&A.label&&A.cur)host.pill(o,A.label,A.cur[0]+18,A.cur[1]-40,true);
-  if(A&&A.sn&&A.sn.k){const s=proj(A.sn.p);if(s){host.mark(o,s[0],s[1],A.sn.k);host.pill(o,host.LBL[A.sn.k],s[0]+12,s[1]+10)}}
+  const Z=A||(WC&&WC.cur?WC:null);if(Z&&Z.label&&Z.cur)host.pill(o,Z.label,Z.cur[0]+18,Z.cur[1]-40,true);
+  if(Z&&Z.sn&&Z.sn.k){const A=Z;const s=proj(A.sn.p);if(s){host.mark(o,s[0],s[1],A.sn.k);host.pill(o,host.LBL[A.sn.k],s[0]+12,s[1]+10)}}
   if(A&&(A.kind==='wall'||A.kind==='wend')&&A.pt==='touch'&&A.cur){const s=A.sn&&A.sn.k?proj(A.sn.p):null;host.loupe(o,A.cur,s,A.sn&&A.sn.k,[gl])}}
  const pills=[];
  function pillEl(i){if(!pills[i]){const b=el('button','bdim');b.onpointerdown=e=>e.stopPropagation();b.onclick=()=>{const f=b._f;if(f)f()};dims.append(b);pills[i]=b}return pills[i]}
@@ -332,7 +332,7 @@ export function create(host){
   for(const h of hits){const o=h.object;if(o.material===hidMat&&o.userData.id&&byId(o.userData.id)){let vis=true;for(let q=o.parent;q;q=q.parent)if(!q.visible){vis=false;break}if(vis)return{id:o.userData.id,point:h.point}}}return null}
 
  /* ---------- input ---------- */
- const ptrs=new Map();let A=null,G=null,lpT=0;
+ const ptrs=new Map();let A=null,G=null,lpT=0,WC=null,hovT=0;
  const P=e=>{const r=gl.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  const touches=()=>[...ptrs.entries()].filter(([,q])=>q.type==='touch');
  function closestT(O,Ax,r){const w0=O.clone().sub(r.origin),b=Ax.dot(r.direction),d=Ax.dot(w0),e=r.direction.dot(w0),den=1-b*b;if(den<1e-5)return null;return(b*e-d)/den}
@@ -344,10 +344,11 @@ export function create(host){
  gl.addEventListener('pointerdown',e=>{host.closeMain();closePops(true);try{gl.setPointerCapture(e.pointerId)}catch(_){}const p=P(e);ptrs.set(e.pointerId,{x:p[0],y:p[1],type:e.pointerType});
   if(e.pointerType==='touch'&&touches().length>=2){cancelA();const t=touches();const a=t[0][1],b=t[1][1];G={ids:[t[0][0],t[1][0]],ld:Math.hypot(a.x-b.x,a.y-b.y)||1,lm:[(a.x+b.x)/2,(a.y+b.y)/2]};return}
   if(A||G)return;
-  if(e.button===1||e.button===2){A={id:e.pointerId,kind:'pan',last:p};return}
+  if(e.button===2&&WC){endChain();return}
+  if(e.button===1||e.button===2){A={id:e.pointerId,kind:'pan',last:p};gl.style.cursor='grabbing';return}
   if(e.pointerType==='mouse'&&e.button===0&&e.shiftKey){A={id:e.pointerId,kind:'pan',last:p};return}
   const base={id:e.pointerId,p0:p,last:p,cur:p,pt:e.pointerType};
-  if(M.tool==='wall'){const h=planeHit(p,0);if(!h)return;const s=wallSnap(h);let a=s?[s.q[0],s.q[1]]:(host.snap?[Math.round(h.x/5)*5,Math.round(h.z/5)*5]:[h.x,h.z]);A={...base,kind:'wall',a,b:a.slice(),sn:s?{p:s.p,k:s.k}:null};return}
+  if(M.tool==='wall'){const h=planeHit(p,0);if(!h)return;if(WC){const r=wallPt(h,WC.a);A={...base,kind:'wall',a:WC.a,b:r.p,sn:r.sn,chain:true};return}const s=wallSnap(h);let a=s?[s.q[0],s.q[1]]:(host.snap?[Math.round(h.x/5)*5,Math.round(h.z/5)*5]:[h.x,h.z]);A={...base,kind:'wall',a,b:a.slice(),sn:s?{p:s.p,k:s.k}:null};return}
   if(M.tool==='door'||M.tool==='win'||M.tool==='paint'){A={...base,kind:'tap'};return}
   const g=gizmo();
   if(g){if(g.ends)for(const [i,q] of g.ends.entries())if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<20){begin();A={...base,kind:'wend',end:i?'b':'a',it:g.it};return}
@@ -358,13 +359,21 @@ export function create(host){
   A={...base,kind:'pend',hit:h};if(h){lpT=setTimeout(()=>{if(!A||A.kind!=='pend'||A.hit!==h)return;A.held=true;select(h.id,true);vib(25);host.hint('Drag to move it. Let go to edit sizes');req()},480)}});
  function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=clamp(t,0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
  function startFree(base,it,p){begin();let y=0;if(it.t!=='wall'&&it.t!=='door'&&it.t!=='win')y=it.z||0;const h=planeHit(p,y);A={...base,kind:'free',it,y,h0:h,orig:JSON.parse(JSON.stringify(it))};}
- function cancelA(){clearTimeout(lpT);if(A&&(A.kind==='free'||A.kind==='axis'||A.kind==='wend'))end();if(tmp){world.remove(tmp);disposeG(tmp);tmp=null}A=null;req()}
- gl.addEventListener('pointermove',e=>{const p=P(e),q=ptrs.get(e.pointerId);if(!q)return;q.x=p[0];q.y=p[1];
+ function wallPt(h,a){const s=wallSnap(h);return{p:s?[s.q[0],s.q[1]]:alignTo(a,[h.x,h.z]),sn:s?{p:s.p,k:s.k}:null}}
+ function endChain(){WC=null;if(tmp){world.remove(tmp);disposeG(tmp);tmp=null}req()}
+ function hover(e,p){if(e.pointerType==='touch')return;
+  if(WC&&M.tool==='wall'){const h=planeHit(p,0);if(!h)return;const r=wallPt(h,WC.a);WC.cur=p;WC.sn=r.sn;WC.label=Math.round(Math.hypot(r.p[0]-WC.a[0],r.p[1]-WC.a[1]))+' cm';showTmpWall(WC.a,r.p);gl.style.cursor='crosshair';req();return}
+  if(M.tool==='wall'||M.tool==='door'||M.tool==='win'){gl.style.cursor='crosshair';return}
+  const now=performance.now();if(now-hovT<60)return;hovT=now;
+  if(M.tool==='sel'){const g=gizmo();if(g&&Math.hypot(p[0]-g.o[0],p[1]-g.o[1])<20){gl.style.cursor='move';return}}
+  gl.style.cursor=pick(p)?'pointer':(M.tool==='sel'?'grab':'default')}
+ function cancelA(){clearTimeout(lpT);WC=null;if(A&&(A.kind==='free'||A.kind==='axis'||A.kind==='wend'))end();if(tmp){world.remove(tmp);disposeG(tmp);tmp=null}A=null;req()}
+ gl.addEventListener('pointermove',e=>{const p=P(e),q=ptrs.get(e.pointerId);if(!q){hover(e,p);return}q.x=p[0];q.y=p[1];
   if(G){if(!G.ids.includes(e.pointerId))return;const a=ptrs.get(G.ids[0]),b=ptrs.get(G.ids[1]);if(!a||!b)return;const d=Math.hypot(a.x-b.x,a.y-b.y)||1,m=[(a.x+b.x)/2,(a.y+b.y)/2];zoomAt(G.ld/d,m);pan3(m[0]-G.lm[0],m[1]-G.lm[1]);G.ld=d;G.lm=m;req();return}
   if(!A||A.id!==e.pointerId)return;const dx=p[0]-A.last[0],dy=p[1]-A.last[1];A.last=p;A.cur=p;
   switch(A.kind){
-  case 'pan':pan3(dx,dy);break;
-  case 'orbit':orbit(dx,dy);break;
+  case 'pan':pan3(dx,dy);gl.style.cursor='grabbing';break;
+  case 'orbit':orbit(dx,dy);gl.style.cursor='grabbing';break;
   case 'pend':if(Math.hypot(p[0]-A.p0[0],p[1]-A.p0[1])>8){clearTimeout(lpT);if((A.held||A.own)&&A.hit){const held=A.held;startFree({id:A.id,p0:A.p0,last:p,cur:p,pt:A.pt},byId(A.hit.id),A.p0);A.held=held;moveFree(p)}else A={id:A.id,kind:(M.view==='plan'||(A.pt==='mouse'&&e.buttons===4))?'pan':'orbit',last:p,cur:p}}break;
   case 'tap':if(Math.hypot(p[0]-A.p0[0],p[1]-A.p0[1])>8)A={id:A.id,kind:M.view==='plan'?'pan':'orbit',last:p,cur:p};break;
   case 'free':moveFree(p);break;
@@ -387,11 +396,14 @@ export function create(host){
   case 'pan':case 'orbit':save();break;
   case 'pend':if(a.held){openEdit()}else if(!a.own)select(a.hit?a.hit.id:null);break;
   case 'free':case 'axis':case 'wend':end();if(a.held)openEdit();break;
-  case 'wall':{if(tmp){world.remove(tmp);disposeG(tmp);tmp=null}const L=Math.hypot(a.b[0]-a.a[0],a.b[1]-a.a[1]);if(L>=10){const w={id:nid(),t:'wall',a:a.a.map(v=>Math.round(v*10)/10),b:a.b.map(v=>Math.round(v*10)/10),h:M.wallH,th:M.th,c:'White'};commit([...M.items,w]);host.hint('Wall '+Math.round(L)+' cm. Start the next one from its end')}break}
+  case 'wall':{if(tmp){world.remove(tmp);disposeG(tmp);tmp=null}const L=Math.hypot(a.b[0]-a.a[0],a.b[1]-a.a[1]);if(L>=10){const w={id:nid(),t:'wall',a:a.a.map(v=>Math.round(v*10)/10),b:a.b.map(v=>Math.round(v*10)/10),h:M.wallH,th:M.th,c:'White'};commit([...M.items,w]);if(a.chain){WC={a:w.b.slice()};host.hint('Wall '+Math.round(L)+' cm. Click for the next one, right-click or Esc to stop')}else host.hint('Wall '+Math.round(L)+' cm. Start the next one from its end')}
+   else if(a.chain){endChain();host.hint('Walls done')}else if(a.pt!=='touch'){WC={a:a.a.slice()};host.hint('Click where the wall ends. Right-click or Esc to stop')}break}
   case 'tap':tapTool(a.p0);break}
   req()}
  gl.addEventListener('pointerup',e=>upPtr(e,false));gl.addEventListener('pointercancel',e=>upPtr(e,true));
  gl.addEventListener('contextmenu',e=>e.preventDefault());
+ gl.addEventListener('dblclick',e=>{if(M.tool!=='sel'||A)return;const h=pick(P(e));if(!h)return;select(h.id,true);openEdit()});
+ gl.addEventListener('pointerleave',()=>{if(WC&&tmp){world.remove(tmp);disposeG(tmp);tmp=null;WC.cur=null;req()}});
  gl.addEventListener('wheel',e=>{e.preventDefault();const p=P(e);if(e.ctrlKey||e.deltaMode===1||(e.deltaX===0&&Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY)))zoomAt(Math.exp(e.deltaY*(e.ctrlKey?.012:.0016)),p);else pan3(-e.deltaX,-e.deltaY);req();save()},{passive:false});
  function tapTool(p){const h=pick(p);
   if(M.tool==='paint'){if(!h){host.hint('Tap an object to paint it');return}const it=byId(h.id);applyPaint(it);return}
@@ -460,7 +472,7 @@ export function create(host){
 
  /* ---------- footer and menu ---------- */
  const TOOLS=[['sel','Select','sel'],['wall','Wall','wall'],['door','Door','door'],['win','Window','win']];
- const HINT={sel:'Tap to select. Hold an object to edit it. One finger turns the view',wall:'Drag on the floor to draw a wall. It snaps to wall ends',door:'Tap a wall to add a door',win:'Tap a wall to add a window',paint:'Tap objects to paint them'};
+ const HINT={sel:'Tap to select. Hold an object to edit it. One finger turns the view',wall:'Drag on the floor to draw a wall, or click its start and its end. It snaps to wall ends',door:'Tap a wall to add a door',win:'Tap a wall to add a window',paint:'Tap objects to paint them'};
  function setTool(t,quiet){cancelA();M.tool=t;if(t!=='sel')select(null,true);updFoot();showAct();req();if(!quiet&&HINT[t])host.hint(HINT[t])}
  let curB=null;
  function renderFoot(){const f=host.foot;f.textContent='';const tl=el('div','tl');for(const [id,l,k] of TOOLS){const b=el('button','tb',ic(k)+'<small>'+l+'</small>');b.dataset.t=id;b.setAttribute('aria-label',l);b.onclick=()=>setTool(id);tl.append(b)}
@@ -473,7 +485,7 @@ export function create(host){
   mi('Default wall height: '+M.wallH+' cm',async()=>{const r=await host.ask({title:'Default wall height',text:'For new walls, in cm.',fields:[{id:'v',label:'Height (cm)',value:M.wallH,type:'number'}],ok:'Set'});if(r&&parseFloat(r.v)>=50){M.wallH=Math.round(parseFloat(r.v));save();renderMenu()}});
   mi('Default wall thickness: '+M.th+' cm',async()=>{const r=await host.ask({title:'Default wall thickness',text:'For new walls, in cm.',fields:[{id:'v',label:'Thickness (cm)',value:M.th,type:'number'}],ok:'Set'});if(r&&parseFloat(r.v)>=2){M.th=Math.round(parseFloat(r.v));save();renderMenu()}});
   mi('Add a room…',addRoom);mi('Clear the room',async()=>{if(!M.items.length)return;const r=await host.ask({title:'Clear the room?',text:'This removes everything. You can still undo it.',ok:'Clear'});if(r){select(null,true);commit([])}});
-  m.append(el('div','mtip','One finger turns the view, two fingers move and zoom. Tap to select, hold to edit sizes. On a computer: right-drag or Shift-drag moves the view, the wheel zooms.'))}
+  m.append(el('div','mtip','One finger turns the view, two fingers move and zoom. Tap to select, hold to edit sizes. On a computer: click to select, drag a selected object to move it, double-click to edit sizes, drag empty space to turn, right-drag or Shift-drag to move the view, and the wheel zooms. Walls: click the start, then click each corner.'))}
  function closePops(keepEdit){popCat.hidden=true;popPaint.hidden=true;popViews.hidden=true;if(!keepEdit){if(!popEdit.hidden){popEdit.hidden=true;showAct()}}}
 
  /* ---------- export ---------- */
